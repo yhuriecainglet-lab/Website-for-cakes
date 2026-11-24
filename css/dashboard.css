@@ -1,15 +1,22 @@
 /* ===== Kookielicious Cakes by Lykz - Admin Dashboard Styles =====
-   Mirrors the public site's black and gold theme. Every class is prefixed
-   with dash- so it can never clash with the public site's CSS.
+   Scoped under #admin-app so the public site is never affected.
+   The only unscoped rule is the mandated dash-open hiding rule.
 */
 
-:root {
+/* Mandated: hide the whole public site while the dashboard is open */
+body.dash-open > *:not(#admin-app):not(script) {
+    display: none !important;
+}
+
+/* Dashboard CSS variables live on #admin-app, never on :root */
+#admin-app {
     --black: #0B0B0B;
     --black-soft: #151515;
     --gold: #D4AF37;
     --gold-light: #F1D77A;
     --gold-dark: #A8841F;
     --cream: #F8F1E3;
+    --white: #FFFFFF;
     --status-pending: #D4AF37;
     --status-confirmed: #3b82f6;
     --status-inprogress: #fb923c;
@@ -19,39 +26,57 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    #admin-app *,
+    #admin-app *::before,
+    #admin-app *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
 }
 
-*,
-*::before,
-*::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    background-color: var(--black);
-    color: var(--cream);
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.95rem;
-    line-height: 1.6;
-    overflow-x: hidden;
-}
-
-.dash-app {
+#admin-app .dash-app {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
 }
 
+/* ===== TOASTS ===== */
+
+#admin-app .dash-toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 9000;
+}
+
+#admin-app .dash-toast {
+    padding: 0.8rem 1rem;
+    border-radius: 10px;
+    color: var(--cream);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.9rem;
+    min-width: 260px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    animation: dashFadeIn 0.3s ease;
+}
+
+#admin-app .dash-toast-success {
+    background: #34d399;
+    color: #0b0b0b;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+#admin-app .dash-toast-error {
+    background: var(--status-cancelled);
+}
+
 /* ===== LOGIN PAGE ===== */
 
-.dash-login-page {
+#admin-app .dash-login-page {
     min-height: 100vh;
     display: flex;
     align-items: center;
@@ -59,7 +84,7 @@ body {
     padding: 1rem;
 }
 
-.dash-login-card {
+#admin-app .dash-login-card {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -68,7 +93,7 @@ body {
     text-align: center;
 }
 
-.dash-login-logo {
+#admin-app .dash-login-logo {
     width: 70px;
     height: 70px;
     border-radius: 50%;
@@ -78,32 +103,32 @@ body {
     margin: 0 auto 1rem;
 }
 
-.dash-login-brand {
+#admin-app .dash-login-brand {
     font-family: 'Great Vibes', cursive;
     color: var(--gold);
     font-size: 2.5rem;
     margin-bottom: 1.5rem;
 }
 
-.dash-login-card h2 {
+#admin-app .dash-login-card h2 {
     font-family: 'Playfair Display', serif;
     color: var(--gold);
     font-size: 1.3rem;
     margin-bottom: 1rem;
 }
 
-.dash-login-card p {
+#admin-app .dash-login-card p {
     color: rgba(248, 241, 227, 0.7);
     font-size: 0.9rem;
     margin-bottom: 1.2rem;
 }
 
-.dash-form-group {
+#admin-app .dash-form-group {
     margin-bottom: 1rem;
     text-align: left;
 }
 
-.dash-form-group label {
+#admin-app .dash-form-group label {
     display: block;
     color: var(--cream);
     font-size: 0.85rem;
@@ -111,7 +136,7 @@ body {
     margin-bottom: 0.4rem;
 }
 
-.dash-form-group input {
+#admin-app .dash-form-group input {
     width: 100%;
     background: var(--black-soft);
     border: 1px solid var(--gold);
@@ -122,18 +147,18 @@ body {
     font-size: 0.95rem;
 }
 
-.dash-form-group input:focus {
+#admin-app .dash-form-group input:focus {
     outline: none;
     box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
 }
 
-.dash-hint {
+#admin-app .dash-hint {
     font-size: 0.75rem;
     color: rgba(248, 241, 227, 0.6);
     margin-top: 0.3rem;
 }
 
-.dash-error {
+#admin-app .dash-error {
     color: var(--status-cancelled);
     font-size: 0.8rem;
     margin-top: 0.4rem;
@@ -142,7 +167,7 @@ body {
 
 /* ===== BUTTONS ===== */
 
-.dash-btn {
+#admin-app .dash-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -156,32 +181,32 @@ body {
     transition: transform 0.3s, box-shadow 0.3s;
 }
 
-.dash-btn-primary {
+#admin-app .dash-btn-primary {
     background: linear-gradient(135deg, var(--gold-dark), var(--gold-light), var(--gold));
     color: var(--black);
     padding: 0.7rem 1.5rem;
 }
 
-.dash-btn-primary:hover {
+#admin-app .dash-btn-primary:hover {
     transform: translateY(-3px);
     box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
 }
 
-.dash-btn-outline {
+#admin-app .dash-btn-outline {
     background: transparent;
     color: var(--gold);
     border: 1px solid var(--gold);
     padding: 0.7rem 1.5rem;
 }
 
-.dash-btn-outline:hover {
+#admin-app .dash-btn-outline:hover {
     background: var(--gold);
     color: var(--black);
     transform: translateY(-3px);
     box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
 }
 
-.dash-btn-ghost {
+#admin-app .dash-btn-ghost {
     background: transparent;
     color: var(--cream);
     border: 1px solid rgba(212, 175, 55, 0.3);
@@ -189,29 +214,29 @@ body {
     font-size: 0.85rem;
 }
 
-.dash-btn-ghost:hover {
+#admin-app .dash-btn-ghost:hover {
     border-color: var(--gold);
     color: var(--gold);
 }
 
-.dash-btn-sm {
+#admin-app .dash-btn-sm {
     padding: 0.45rem 1rem;
     font-size: 0.85rem;
 }
 
-.dash-btn:disabled {
+#admin-app .dash-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
 /* ===== DASHBOARD SHELL ===== */
 
-.dash-shell {
+#admin-app .dash-shell {
     display: flex;
     flex-direction: column;
 }
 
-.dash-topbar {
+#admin-app .dash-topbar {
     display: none;
     align-items: center;
     justify-content: space-between;
@@ -220,7 +245,7 @@ body {
     background: rgba(11, 11, 11, 0.6);
 }
 
-.dash-menu-toggle {
+#admin-app .dash-menu-toggle {
     background: none;
     border: none;
     color: var(--gold);
@@ -231,14 +256,14 @@ body {
     padding: 0.25rem;
 }
 
-.dash-topbar-brand {
+#admin-app .dash-topbar-brand {
     display: flex;
     align-items: center;
     gap: 0.6rem;
     text-decoration: none;
 }
 
-.dash-topbar-logo {
+#admin-app .dash-topbar-logo {
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -246,20 +271,20 @@ body {
     object-fit: cover;
 }
 
-.dash-topbar-brand-text {
+#admin-app .dash-topbar-brand-text {
     font-family: 'Great Vibes', cursive;
     color: var(--gold);
     font-size: 1.5rem;
 }
 
-.dash-topbar-user {
+#admin-app .dash-topbar-user {
     color: rgba(248, 241, 227, 0.8);
     font-size: 0.85rem;
 }
 
 /* Sidebar */
 
-.dash-sidebar {
+#admin-app .dash-sidebar {
     position: fixed;
     inset: 0 0 0 auto;
     width: 240px;
@@ -272,7 +297,7 @@ body {
     transition: transform 0.3s ease;
 }
 
-.dash-sidebar-header {
+#admin-app .dash-sidebar-header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -280,7 +305,7 @@ body {
     border-bottom: 1px solid var(--gold);
 }
 
-.dash-sidebar-logo {
+#admin-app .dash-sidebar-logo {
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -288,20 +313,20 @@ body {
     object-fit: cover;
 }
 
-.dash-sidebar-brand {
+#admin-app .dash-sidebar-brand {
     font-family: 'Great Vibes', cursive;
     color: var(--gold);
     font-size: 1.35rem;
 }
 
-.dash-nav {
+#admin-app .dash-nav {
     display: flex;
     flex-direction: column;
     padding: 1rem;
     flex: 1;
 }
 
-.dash-nav-item {
+#admin-app .dash-nav-item {
     display: flex;
     align-items: center;
     gap: 0.8rem;
@@ -314,28 +339,28 @@ body {
     transition: background 0.2s, color 0.2s;
 }
 
-.dash-nav-item .dash-nav-icon {
+#admin-app .dash-nav-item .dash-nav-icon {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
 }
 
-.dash-nav-item:hover {
+#admin-app .dash-nav-item:hover {
     background: rgba(212, 175, 55, 0.1);
     color: var(--cream);
 }
 
-.dash-nav-active {
+#admin-app .dash-nav-active {
     background: linear-gradient(135deg, var(--gold-dark), var(--gold-light), var(--gold));
     color: var(--black);
 }
 
-.dash-nav-footer {
+#admin-app .dash-nav-footer {
     padding: 1rem;
     border-top: 1px solid var(--gold);
 }
 
-.dash-nav-logout {
+#admin-app .dash-nav-logout {
     width: 100%;
     text-align: left;
     background: none;
@@ -351,12 +376,12 @@ body {
     gap: 0.8rem;
 }
 
-.dash-nav-logout:hover {
+#admin-app .dash-nav-logout:hover {
     color: var(--status-cancelled);
     background: rgba(248, 113, 113, 0.1);
 }
 
-.dash-overlay {
+#admin-app .dash-overlay {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.6);
@@ -367,17 +392,17 @@ body {
 
 /* Main content */
 
-.dash-main {
+#admin-app .dash-main {
     flex: 1;
     padding: 2rem;
 }
 
-.dash-page {
+#admin-app .dash-page {
     display: none;
     animation: dashFadeIn 0.35s ease;
 }
 
-.dash-page.dash-page-active {
+#admin-app .dash-page.dash-page-active {
     display: block;
 }
 
@@ -392,7 +417,7 @@ body {
     }
 }
 
-.dash-page-header {
+#admin-app .dash-page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -401,14 +426,14 @@ body {
     gap: 1rem;
 }
 
-.dash-page-title {
+#admin-app .dash-page-title {
     font-family: 'Playfair Display', serif;
     color: var(--gold);
     font-size: 1.75rem;
     margin: 0;
 }
 
-.dash-page-subtitle {
+#admin-app .dash-page-subtitle {
     color: rgba(248, 241, 227, 0.7);
     font-size: 0.9rem;
     margin: 0;
@@ -416,14 +441,14 @@ body {
 
 /* Stat cards */
 
-.dash-stats {
+#admin-app .dash-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 1rem;
     margin-bottom: 2rem;
 }
 
-.dash-stat-card {
+#admin-app .dash-stat-card {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -432,7 +457,7 @@ body {
     flex-direction: column;
 }
 
-.dash-stat-label {
+#admin-app .dash-stat-label {
     color: rgba(248, 241, 227, 0.7);
     font-size: 0.85rem;
     text-transform: uppercase;
@@ -440,28 +465,28 @@ body {
     margin-bottom: 0.4rem;
 }
 
-.dash-stat-value {
+#admin-app .dash-stat-value {
     font-family: 'Playfair Display', serif;
     color: var(--cream);
     font-size: 2rem;
     margin-bottom: 0.2rem;
 }
 
-.dash-stat-delta {
+#admin-app .dash-stat-delta {
     font-size: 0.8rem;
 }
 
-.dash-stat-delta.pos {
+#admin-app .dash-stat-delta.pos {
     color: #34d399;
 }
 
-.dash-stat-delta.neg {
+#admin-app .dash-stat-delta.neg {
     color: var(--status-cancelled);
 }
 
 /* Section cards */
 
-.dash-section-card {
+#admin-app .dash-section-card {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -469,7 +494,7 @@ body {
     margin-bottom: 1.5rem;
 }
 
-.dash-section-head {
+#admin-app .dash-section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -478,21 +503,21 @@ body {
     gap: 0.75rem;
 }
 
-.dash-section-head h3 {
+#admin-app .dash-section-head h3 {
     font-family: 'Playfair Display', serif;
     color: var(--gold);
     font-size: 1.2rem;
     margin: 0;
 }
 
-.dash-sub {
+#admin-app .dash-sub {
     color: rgba(248, 241, 227, 0.6);
     font-size: 0.85rem;
 }
 
 /* Orders top bar */
 
-.dash-orders-bar {
+#admin-app .dash-orders-bar {
     display: flex;
     gap: 0.75rem;
     align-items: center;
@@ -500,13 +525,13 @@ body {
     margin-bottom: 1rem;
 }
 
-.dash-search {
+#admin-app .dash-search {
     flex: 1;
     min-width: 200px;
     position: relative;
 }
 
-.dash-search input {
+#admin-app .dash-search input {
     width: 100%;
     background: var(--black-soft);
     border: 1px solid var(--gold);
@@ -517,12 +542,12 @@ body {
     font-size: 0.9rem;
 }
 
-.dash-search input:focus {
+#admin-app .dash-search input:focus {
     outline: none;
     box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
 }
 
-.dash-select {
+#admin-app .dash-select {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     color: var(--cream);
@@ -535,20 +560,20 @@ body {
 
 /* Table */
 
-.dash-table-wrap {
+#admin-app .dash-table-wrap {
     overflow-x: auto;
     border: 1px solid var(--gold);
     border-radius: 16px;
     margin-bottom: 1rem;
 }
 
-.dash-table {
+#admin-app .dash-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
 }
 
-.dash-table th {
+#admin-app .dash-table th {
     background: var(--black-soft);
     color: var(--gold);
     text-align: left;
@@ -558,30 +583,30 @@ body {
     border-bottom: 1px solid var(--gold);
 }
 
-.dash-table th.dash-sortable {
+#admin-app .dash-table th.dash-sortable {
     cursor: pointer;
     user-select: none;
 }
 
-.dash-table th.dash-sortable:hover {
+#admin-app .dash-table th.dash-sortable:hover {
     color: var(--gold-light);
 }
 
-.dash-table td {
+#admin-app .dash-table td {
     padding: 0.75rem 1rem;
     border-bottom: 1px solid rgba(212, 175, 55, 0.2);
     color: var(--cream);
 }
 
-.dash-table tr:last-child td {
+#admin-app .dash-table tr:last-child td {
     border-bottom: none;
 }
 
-.dash-table tr:hover td {
+#admin-app .dash-table tr:hover td {
     background: rgba(212, 175, 55, 0.04);
 }
 
-.dash-order-no {
+#admin-app .dash-order-no {
     font-family: 'Playfair Display', serif;
     color: var(--gold-light);
     font-weight: 700;
@@ -589,7 +614,7 @@ body {
 
 /* Badges */
 
-.dash-badge {
+#admin-app .dash-badge {
     display: inline-block;
     padding: 0.25rem 0.65rem;
     border-radius: 50px;
@@ -599,31 +624,31 @@ body {
     color: #0b0b0b;
 }
 
-.dash-badge.pending {
+#admin-app .dash-badge.pending {
     background: var(--status-pending);
 }
 
-.dash-badge.confirmed {
+#admin-app .dash-badge.confirmed {
     background: var(--status-confirmed);
 }
 
-.dash-badge.in-progress {
+#admin-app .dash-badge.in-progress {
     background: var(--status-inprogress);
 }
 
-.dash-badge.ready {
+#admin-app .dash-badge.ready {
     background: var(--status-ready);
 }
 
-.dash-badge.completed {
+#admin-app .dash-badge.completed {
     background: var(--status-completed);
 }
 
-.dash-badge.cancelled {
+#admin-app .dash-badge.cancelled {
     background: var(--status-cancelled);
 }
 
-.dash-badge-new {
+#admin-app .dash-badge-new {
     background: var(--gold);
     color: #0b0b0b;
     font-size: 0.7rem;
@@ -632,7 +657,7 @@ body {
 
 /* Empty states */
 
-.dash-empty {
+#admin-app .dash-empty {
     text-align: center;
     color: rgba(248, 241, 227, 0.6);
     font-size: 0.95rem;
@@ -641,7 +666,7 @@ body {
 
 /* ===== CHARTS ===== */
 
-.dash-chart {
+#admin-app .dash-chart {
     display: flex;
     gap: 1rem;
     align-items: flex-end;
@@ -649,7 +674,7 @@ body {
     overflow-x: auto;
 }
 
-.dash-chart-col {
+#admin-app .dash-chart-col {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -657,13 +682,13 @@ body {
     width: 52px;
 }
 
-.dash-chart-count {
+#admin-app .dash-chart-count {
     font-size: 0.8rem;
     color: var(--gold);
     font-weight: 700;
 }
 
-.dash-chart-bar {
+#admin-app .dash-chart-bar {
     position: relative;
     width: 30px;
     height: 140px;
@@ -672,7 +697,7 @@ body {
     overflow: hidden;
 }
 
-.dash-chart-fill {
+#admin-app .dash-chart-fill {
     position: absolute;
     bottom: 0;
     left: 0;
@@ -683,7 +708,7 @@ body {
     transition: height 0.5s ease;
 }
 
-.dash-chart-label {
+#admin-app .dash-chart-label {
     font-size: 0.8rem;
     color: rgba(248, 241, 227, 0.7);
     text-align: center;
@@ -691,13 +716,13 @@ body {
 
 /* ===== GALLERY MANAGER ===== */
 
-.dash-gallery-grid {
+#admin-app .dash-gallery-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 1rem;
 }
 
-.dash-gallery-card {
+#admin-app .dash-gallery-card {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -706,34 +731,34 @@ body {
     flex-direction: column;
 }
 
-.dash-gallery-thumb {
+#admin-app .dash-gallery-thumb {
     width: 100%;
     height: 170px;
     object-fit: cover;
     display: block;
 }
 
-.dash-gallery-body {
+#admin-app .dash-gallery-body {
     padding: 0.75rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
 }
 
-.dash-gallery-head {
+#admin-app .dash-gallery-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
 }
 
-.dash-gallery-title {
+#admin-app .dash-gallery-title {
     font-family: 'Playfair Display', serif;
     color: var(--cream);
     font-size: 0.95rem;
 }
 
-.dash-gallery-cat {
+#admin-app .dash-gallery-cat {
     font-size: 0.7rem;
     padding: 0.15rem 0.5rem;
     border-radius: 50px;
@@ -742,7 +767,7 @@ body {
     border: 1px solid rgba(212, 175, 55, 0.35);
 }
 
-.dash-toggle {
+#admin-app .dash-toggle {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -751,7 +776,7 @@ body {
     cursor: pointer;
 }
 
-.dash-gallery-actions {
+#admin-app .dash-gallery-actions {
     display: flex;
     gap: 0.4rem;
     margin-top: 0.25rem;
@@ -759,7 +784,7 @@ body {
 
 /* ===== MODALS ===== */
 
-.dash-modal {
+#admin-app .dash-modal {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.7);
@@ -770,11 +795,11 @@ body {
     opacity: 1;
 }
 
-.dash-modal.hidden {
+#admin-app .dash-modal.hidden {
     display: none;
 }
 
-.dash-modal-panel {
+#admin-app .dash-modal-panel {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -785,7 +810,7 @@ body {
     animation: dashFadeIn 0.3s ease;
 }
 
-.dash-modal-close {
+#admin-app .dash-modal-close {
     position: absolute;
     top: 10px;
     right: 12px;
@@ -798,26 +823,26 @@ body {
     padding: 0.2rem;
 }
 
-.dash-modal-close:hover {
+#admin-app .dash-modal-close:hover {
     color: var(--gold);
 }
 
-.dash-modal-header {
+#admin-app .dash-modal-header {
     padding: 1.25rem 1.25rem 0.75rem;
 }
 
-.dash-modal-header h3 {
+#admin-app .dash-modal-header h3 {
     font-family: 'Playfair Display', serif;
     color: var(--gold);
     font-size: 1.3rem;
     margin: 0;
 }
 
-.dash-modal-body {
+#admin-app .dash-modal-body {
     padding: 0 1.25rem 1.25rem;
 }
 
-.dash-modal-actions {
+#admin-app .dash-modal-actions {
     display: flex;
     gap: 0.75rem;
     justify-content: flex-end;
@@ -825,9 +850,22 @@ body {
     border-top: 1px solid rgba(212, 175, 55, 0.2);
 }
 
+#admin-app #dashConfirmInput {
+    display: none;
+    margin-top: 1rem;
+    width: 100%;
+    padding: 0.5rem;
+    background: var(--black-soft);
+    border: 1px solid var(--gold);
+    color: var(--cream);
+    border-radius: 8px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.9rem;
+}
+
 /* ===== SETTINGS ===== */
 
-.dash-note {
+#admin-app .dash-note {
     background: var(--black-soft);
     border: 1px solid var(--gold);
     border-radius: 16px;
@@ -836,16 +874,16 @@ body {
     font-size: 0.9rem;
 }
 
-.dash-note strong {
+#admin-app .dash-note strong {
     color: var(--gold);
 }
 
-.dash-danger .dash-btn-outline {
+#admin-app .dash-danger .dash-btn-outline {
     color: var(--status-cancelled);
     border-color: var(--status-cancelled);
 }
 
-.dash-danger .dash-btn-outline:hover {
+#admin-app .dash-danger .dash-btn-outline:hover {
     background: var(--status-cancelled);
     color: #0b0b0b;
 }
@@ -853,53 +891,53 @@ body {
 /* ===== RESPONSIVE ===== */
 
 @media (max-width: 768px) {
-    .dash-topbar {
+    #admin-app .dash-topbar {
         display: flex;
     }
 
-    .dash-sidebar {
+    #admin-app .dash-sidebar {
         transform: translateX(-100%);
     }
 
-    .dash-sidebar.dash-sidebar-open {
+    #admin-app .dash-sidebar.dash-sidebar-open {
         transform: translateX(0);
     }
 
-    .dash-main {
+    #admin-app .dash-main {
         padding: 1rem;
     }
 
-    .dash-overlay.dash-overlay-open {
+    #admin-app .dash-overlay.dash-overlay-open {
         display: block;
     }
 
-    .dash-page-header {
+    #admin-app .dash-page-header {
         flex-direction: column;
         align-items: flex-start;
     }
 
-    .dash-chart {
+    #admin-app .dash-chart {
         gap: 0.6rem;
     }
 
-    .dash-chart-col {
+    #admin-app .dash-chart-col {
         width: 44px;
     }
 
-    .dash-chart-bar {
+    #admin-app .dash-chart-bar {
         height: 100px;
     }
 }
 
 @media (max-width: 480px) {
-    .dash-gallery-grid {
+    #admin-app .dash-gallery-grid {
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     }
-    .dash-orders-bar {
+    #admin-app .dash-orders-bar {
         flex-direction: column;
         align-items: stretch;
     }
-    .dash-select {
+    #admin-app .dash-select {
         min-width: auto;
     }
 }

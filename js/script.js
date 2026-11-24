@@ -133,12 +133,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             const { data, error } = await sb.from('gallery').select('*').eq('visible', true).order('sort_order');
             if (error) throw error;
             if (data && data.length > 0) {
-                renderGalleryCards(data);
+                renderGalleryCards(data.map((item) => ({
+                    image_url: item.image_url,
+                    title: item.title,
+                    alt: item.alt || item.title,
+                    category: item.category
+                })));
             } else {
                 galleryEmpty.style.display = 'block';
             }
         } catch (err) {
-            // Fallback: keep hardcoded gallery already in the HTML
+            renderGalleryCards(GALLERY_FALLBACK.map((item) => ({
+                image_url: item.src,
+                title: item.title,
+                alt: item.alt,
+                category: item.category
+            })));
         } finally {
             galleryLoading.style.display = 'none';
         }
