@@ -252,22 +252,25 @@
                 </div>
             </div>
             <div class="order-form-container">
-                <form class="order-form" id="orderForm">
+                <form class="order-form" id="orderForm" novalidate>
                     <div class="form-group">
                         <label for="fullName">Full Name *</label>
-                        <input type="text" id="fullName" name="fullName" required>
+                        <input type="text" id="fullName" name="fullName" required aria-describedby="err-name">
+                        <p class="field-error" id="err-name" role="alert" aria-live="polite"></p>
                     </div>
                     <div class="form-group">
                         <label for="contactNumber">Contact Number *</label>
-                        <input type="tel" id="contactNumber" name="contactNumber" required>
+                        <input type="tel" id="contactNumber" name="contactNumber" required aria-describedby="err-contact">
+                        <p class="field-error" id="err-contact" role="alert" aria-live="polite"></p>
                     </div>
                     <div class="form-group">
                         <label for="eventDate">Event Date *</label>
-                        <input type="date" id="eventDate" name="eventDate" required>
+                        <input type="date" id="eventDate" name="eventDate" required aria-describedby="err-date">
+                        <p class="field-error" id="err-date" role="alert" aria-live="polite"></p>
                     </div>
                     <div class="form-group">
                         <label for="cakeType">Cake Type *</label>
-                        <select id="cakeType" name="cakeType" required>
+                        <select id="cakeType" name="cakeType" required aria-describedby="err-type">
                             <option value="" disabled selected>Select cake type</option>
                             <option value="Birthday Cake">Birthday Cake</option>
                             <option value="Kids Theme Cake">Kids Theme Cake</option>
@@ -275,18 +278,22 @@
                             <option value="Cupcakes">Cupcakes</option>
                             <option value="Other">Other</option>
                         </select>
+                        <p class="field-error" id="err-type" role="alert" aria-live="polite"></p>
                     </div>
                     <div class="form-group">
                         <label for="cakeDetails">Cake Details / Theme *</label>
-                        <textarea id="cakeDetails" name="cakeDetails" rows="4" required></textarea>
+                        <textarea id="cakeDetails" name="cakeDetails" rows="4" required aria-describedby="err-details"></textarea>
+                        <p class="field-error" id="err-details" role="alert" aria-live="polite"></p>
                     </div>
                     <input type="text" name="website" style="display:none; position:absolute; left:-9999px; width:1px; height:1px;" tabindex="-1" autocomplete="off">
-                <button type="submit" class="btn btn-filled form-btn">Send Inquiry</button>
+                    <p id="orderSubmitSummary" class="form-summary" role="alert" aria-live="polite" style="display:none;">Please fix the highlighted fields and try again.</p>
+                    <button type="submit" class="btn btn-filled form-btn" id="orderSubmitBtn">Send Inquiry</button>
+                    <p class="form-error" id="orderSubmitError" role="alert" aria-live="polite" style="display:none;"></p>
+                    <p class="form-success" id="formSuccess" role="alert" aria-live="polite" style="display:none;">
+                        Thank you! Your email app will open so you can send your inquiry.
+                        You can also call or text us at 09231535128 or 09560893933.
+                    </p>
                 </form>
-                <p class="form-success" id="formSuccess" style="display:none;">
-                    Thank you! Your email app will open so you can send your inquiry.
-                    You can also call or text us at 09231535128 or 09560893933.
-                </p>
                 <p class="contact-preference">
                     Prefer to talk? Call or text us anytime.
                 </p>
@@ -438,14 +445,10 @@
                         </a>
                     </nav>
                     <div class="dash-nav-footer">
-                        <a href="#" class="dash-nav-item" id="dashNavWebsite">
-                            <svg class="dash-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                            View Website
-                        </a>
-                        <button class="dash-nav-item" id="dashNavBack">
+                        <a href="#" class="dash-nav-item" id="dashNavBack">
                             <svg class="dash-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"></polyline></svg>
                             Back to Website
-                        </button>
+                        </a>
                         <button class="dash-nav-item dash-nav-logout" id="dashNavLogout">
                             <svg class="dash-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                             Log out
@@ -534,6 +537,7 @@
                             <div>
                                 <h2 class="dash-page-title">Gallery</h2>
                                 <p class="dash-page-subtitle">Manage your cake gallery</p>
+                                <p id="dashGallerySortHint" class="dash-sort-hint"></p>
                             </div>
                             <button class="dash-btn dash-btn-primary" id="dashAddCake">&#43; Add Cake</button>
                         </div>
@@ -673,10 +677,12 @@
                                         <input type="file" id="dashGalleryImage" accept="image/*">
                                         <img id="dashGalleryPreview" src="" alt="preview" style="display:none;margin-top:0.5rem;width:100%;max-width:220px;height:220px;object-fit:cover;border:1px solid var(--gold);border-radius:12px;background:var(--black);">
                                         <p class="dash-hint">Image is resized to max 1400px width and saved as JPEG.</p>
+                                        <p class="dash-error" id="err-gallery-image" style="display:none;"></p>
                                     </div>
                                     <div class="dash-form-group">
                                         <label for="dashGalleryTitle">Title</label>
                                         <input type="text" id="dashGalleryTitle" required>
+                                        <p class="dash-error" id="err-gallery-title" style="display:none;"></p>
                                     </div>
                                     <div class="dash-form-group">
                                         <label for="dashGalleryCategory">Category</label>
@@ -687,12 +693,12 @@
                                             <option value="cupcakes">Cupcakes</option>
                                             <option value="elegant">Elegant</option>
                                         </select>
+                                        <p class="dash-error" id="err-gallery-category" style="display:none;"></p>
                                     </div>
                                     <div class="dash-form-group dash-toggle">
                                         <input type="checkbox" id="dashGalleryVisible" checked>
                                         <span>Visible on website</span>
                                     </div>
-                                    <p class="dash-error" id="dashGalleryError" style="display:none;"></p>
                                     <div class="dash-modal-actions">
                                         <button type="button" class="dash-btn dash-btn-ghost" id="dashGalleryModalCancel">Cancel</button>
                                         <button type="submit" class="dash-btn dash-btn-primary" id="dashGallerySaveBtn">Save Cake</button>
@@ -710,6 +716,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15/Sortable.min.js"></script>
     <script src="js/dashboard.js"></script>
 </body>
 </html>

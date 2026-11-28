@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadGallery() {
         galleryLoading.style.display = 'block';
         try {
-            const { data, error } = await sb.from('gallery').select('*').eq('visible', true).order('sort_order');
+            const { data, error } = await sb.from('gallery').select('*').eq('visible', true).order('sort_order', { ascending: true });
             if (error) throw error;
             if (data && data.length > 0) {
                 renderGalleryCards(data.map((item) => ({
@@ -274,9 +274,152 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     /* ===== ORDER FORM VALIDATION & SUBMISSION ===== */
+    const ORDER_CAKE_TYPES = ['Birthday Cake', 'Kids Theme Cake', 'Christening Set', 'Cupcakes', 'Other'];
     const orderForm = document.getElementById('orderForm');
     const formSuccess = document.getElementById('formSuccess');
-    const submitBtn = orderForm.querySelector('.form-btn');
+    const submitBtn = document.getElementById('orderSubmitBtn');
+    const summaryEl = document.getElementById('orderSubmitSummary');
+    const submitErrorEl = document.getElementById('orderSubmitError');
+
+    const fullNameInput = document.getElementById('fullName');
+    const contactInput = document.getElementById('contactNumber');
+    const eventDateInput = document.getElementById('eventDate');
+    const cakeTypeInput = document.getElementById('cakeType');
+    const cakeDetailsInput = document.getElementById('cakeDetails');
+
+    const allInputs = [fullNameInput, contactInput, eventDateInput, cakeTypeInput, cakeDetailsInput];
+
+    const today = new Date();
+    eventDateInput.min = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+    const fieldHasError = {};
+
+    function showFieldError(input, message) {
+        const errEl = document.getElementById(input.getAttribute('aria-describedby'));
+        if (errEl) {
+            errEl.textContent = message;
+            errEl.style.display = 'block';
+        }
+        input.setAttribute('aria-invalid', 'true');
+        fieldHasError[input.id] = true;
+    }
+
+    function clearFieldError(input) {
+        const errEl = document.getElementById(input.getAttribute('aria-describedby'));
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.style.display = 'none';
+        }
+        input.removeAttribute('aria-invalid');
+        fieldHasError[input.id] = false;
+    }
+
+    function isValidDate(ymd) {
+        const parts = ymd.split('-').map(Number);
+        if (parts.length !== 3) return false;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.getFullYear() === parts[0] && d.getMonth() + 1 === parts[1] && d.getDate() === parts[2];
+    }
+
+    function validateName() {
+        const v = fullNameInput.value.trim();
+        if (!v) {
+            showFieldError(fullNameInput, 'Please enter your full name.');
+            return false;
+        }
+        if (v.length > 100) {
+            showFieldError(fullNameInput, 'Name is too long (maximum 100 characters).');
+            return false;
+        }
+        if (v.length < 2 || !/[A-Za-z]/.test(v)) {
+            showFieldError(fullNameInput, 'Name must be at least 2 letters.');
+            return false;
+        }
+        clearFieldError(fullNameInput);
+        return true;
+    }
+
+    function validateContact() {
+        const cleaned = contactInput.value.replace(/[\s\-()]/g, '');
+        if (!cleaned) {
+            showFieldError(contactInput, 'Please enter your contact number.');
+            return false;
+        }
+        if (!/^(09\d{9}|\+639\d{9}|639\d{9})$/.test(cleaned)) {
+            showFieldError(contactInput, 'Please enter a valid mobile number, for example 09123456789.');
+            return false;
+        }
+        clearFieldError(contactInput);
+        return true;
+    }
+
+    function validateDate() {
+        const v = eventDateInput.value;
+        const now = new Date();
+        const todayYMD = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        if (!v) {
+            showFieldError(eventDateInput, 'Please choose your event date.');
+            return false;
+        }
+        if (!isValidDate(v)) {
+            showFieldError(eventDateInput, 'Please choose your event date.');
+            return false;
+        }
+        if (v < todayYMD) {
+            showFieldError(eventDateInput, 'Please choose a date that is today or later.');
+            return false;
+        }
+        clearFieldError(eventDateInput);
+        return true;
+    }
+
+    function validateType() {
+        const v = cakeTypeInput.value;
+        if (!v || !ORDER_CAKE_TYPES.includes(v)) {
+            showFieldError(cakeTypeInput, 'Please choose a cake type.');
+            return false;
+        }
+        clearFieldError(cakeTypeInput);
+        return true;
+    }
+
+    function validateDetails() {
+        const v = cakeDetailsInput.value.trim();
+        if (!v) {
+            showFieldError(cakeDetailsInput, 'Please tell us your cake details or theme.');
+            return false;
+        }
+        if (v.length < 5) {
+            showFieldError(cakeDetailsInput, 'Please add a bit more detail (at least 5 characters).');
+            return false;
+        }
+        if (v.length > 2000) {
+            showFieldError(cakeDetailsInput, 'Details are too long (maximum 2000 characters).');
+            return false;
+        }
+        clearFieldError(cakeDetailsInput);
+        return true;
+    }
+
+    function validateField(input) {
+        if (input === fullNameInput) return validateName();
+        if (input === contactInput) return validateContact();
+        if (input === eventDateInput) return validateDate();
+        if (input === cakeTypeInput) return validateType();
+        if (input === cakeDetailsInput) return validateDetails();
+        return true;
+    }
+
+    allInputs.forEach((input) => {
+        input.addEventListener('blur', () => {
+            validateField(input);
+        });
+        input.addEventListener('input', () => {
+            if (fieldHasError[input.id]) {
+                validateField(input);
+            }
+        });
+    });
 
     orderForm.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -288,32 +431,35 @@ document.addEventListener('DOMContentLoaded', async () => {
             formSuccess.style.display = 'block';
             formSuccess.textContent = 'Thank you! Your order inquiry has been received. We will contact you soon.';
             orderForm.reset();
+            allInputs.forEach(clearFieldError);
+            summaryEl.style.display = 'none';
             return;
         }
 
-        const fullName = document.getElementById('fullName').value.trim();
-        const contactNumber = document.getElementById('contactNumber').value.trim();
-        const eventDate = document.getElementById('eventDate').value;
-        const cakeType = document.getElementById('cakeType').value;
-        const cakeDetails = document.getElementById('cakeDetails').value.trim();
+        const okName = validateName();
+        const okContact = validateContact();
+        const okDate = validateDate();
+        const okType = validateType();
+        const okDetails = validateDetails();
 
-        if (!fullName || !contactNumber || !eventDate || !cakeType || !cakeDetails) {
+        if (!(okName && okContact && okDate && okType && okDetails)) {
+            summaryEl.textContent = 'Please fix the highlighted fields and try again.';
+            summaryEl.style.display = 'block';
+            const firstInvalid = allInputs.find((input) => fieldHasError[input.id]);
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ block: 'center' });
+                firstInvalid.focus();
+            }
             return;
         }
 
-        // Client-side length limits
-        if (fullName.length > 100 || contactNumber.length > 40 || cakeDetails.length > 2000) {
-            return;
-        }
+        summaryEl.style.display = 'none';
 
-        // No past dates
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const selectedDate = new Date(eventDate);
-        selectedDate.setHours(0, 0, 0, 0);
-        if (selectedDate < today) {
-            return;
-        }
+        const fullName = fullNameInput.value.trim();
+        const contactNumber = contactInput.value.replace(/[\s\-()]/g, '');
+        const eventDate = eventDateInput.value;
+        const cakeType = cakeTypeInput.value;
+        const cakeDetails = cakeDetailsInput.value.trim();
 
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending...';
@@ -337,12 +483,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             formSuccess.textContent = 'Thank you! Your order inquiry has been received. We will contact you soon.';
             formSuccess.style.display = 'block';
+            formSuccess.scrollIntoView({ block: 'center' });
             orderForm.reset();
+            allInputs.forEach(clearFieldError);
         } catch (err) {
             console.error("Order insert failed:", err.message, err.code, err.details);
 
-            formSuccess.textContent = 'Your order could not be saved online. Please send it by email instead.';
-            formSuccess.style.display = 'block';
+            submitErrorEl.textContent = 'Sorry, we could not send your order right now. Your email app will open so you can send it by email.';
+            submitErrorEl.style.display = 'block';
 
             // Mailto is only a fallback when the insert fails
             const bodyLines = [

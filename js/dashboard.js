@@ -30,7 +30,6 @@ const navItems = document.querySelectorAll('.dash-nav-item');
 const pages = document.querySelectorAll('.dash-page');
 const topbarUser = document.getElementById('dashTopbarUser');
 const logoutBtn = document.getElementById('dashNavLogout');
-const dashNavWebsite = document.getElementById('dashNavWebsite');
 const dashNavBack = document.getElementById('dashNavBack');
 
 /* ===== STATE ===== */
@@ -45,6 +44,7 @@ let galleryOldStoragePath = null;
 let autoRefreshTimer = null;
 let galleryData = [];
 let ordersData = [];
+let gallerySortable = null;
 let failedAttempts = 0;
 let lockUntil = 0;
 let lockTimer = null;
@@ -287,10 +287,6 @@ function initNav() {
             showPage(pageId);
         });
     });
-    dashNavWebsite.addEventListener('click', (e) => {
-        e.preventDefault();
-        goToPublicSite();
-    });
     dashNavBack.addEventListener('click', (e) => {
         e.preventDefault();
         goToPublicSite();
@@ -412,7 +408,7 @@ async function renderOverview() {
             <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0;border-bottom:1px solid rgba(212,175,55,0.2);">
                 <div>
                     <div style="font-weight:600;color:var(--gold-light);">${formatDate(o.event_date)}</div>
-                    <div style="color:var(--cream);font-size:0.9rem;">${escapeHtml(o.customer)} &#8226; ${escapeHtml(o.cake_type)}</div>
+                    <div style="color:var(--cream);font-size:0.9rem;">${escapeHtml(o.customer)} • ${escapeHtml(o.cake_type)}</div>
                 </div>
                 <span class="dash-badge ${badgeClass(o.status)}">${o.status}</span>
             </div>
@@ -467,7 +463,7 @@ async function renderOrders() {
                 ? '<span class="dash-badge dash-badge-new" style="margin-left:0.5rem;">New</span>'
                 : '';
             return `
-            <tr>
+            <tr class="${(o.status === 'Completed' || o.status === 'Cancelled') ? 'dash-row-inactive' : ''}">
                 <td><span class="dash-order-no">${escapeHtml(orderNoDisplay(o.order_no))}</span></td>
                 <td>${escapeHtml(o.customer)}${newBadge}</td>
                 <td>${escapeHtml(o.contact)}</td>
@@ -476,9 +472,16 @@ async function renderOrders() {
                 <td>${formatPeso(o.total_amount)}</td>
                 <td>${formatPeso((Number(o.total_amount) || 0) - (Number(o.downpayment) || 0))}</td>
                 <td><span class="dash-badge ${badgeClass(o.status)}">${o.status}</span></td>
-                <td>
-                    <button class="dash-btn dash-btn-ghost dash-btn-sm" data-edit="${escapeHtml(o.id)}" title="Edit">Edit</button>
-                    <button class="dash-btn dash-btn-ghost dash-btn-sm" data-del="${escapeHtml(o.id)}" title="Delete">Delete</button>
+                <td class="dash-actions-col">
+                    <div class="dash-order-actions">
+                        ${o.status !== 'Completed' && o.status !== 'Cancelled'
+                            ? `<button class="dash-btn dash-btn-primary dash-btn-sm" data-markdone="${escapeHtml(o.id)}" title="Mark done">Mark Done</button>`
+                            : o.status === 'Completed'
+                            ? `<button class="dash-btn dash-btn-outline dash-btn-sm" data-reopen="${escapeHtml(o.id)}" title="Reopen">Reopen</button>`
+                            : ''}
+                        <button class="dash-btn dash-btn-ghost dash-btn-sm" data-edit="${escapeHtml(o.id)}" title="Edit">Edit</button>
+                        <button class="dash-btn dash-btn-ghost dash-btn-sm" data-del="${escapeHtml(o.id)}" title="Delete">Delete</button>
+                    </div>
                 </td>
             </tr>
             `;
@@ -488,6 +491,12 @@ async function renderOrders() {
         });
         tbody.querySelectorAll('[data-del]').forEach((btn) => {
             btn.addEventListener('click', () => requestDeleteOrder(btn.dataset.del));
+        });
+        tbody.querySelectorAll('[data-markdone]').forEach((btn) => {
+            btn.addEventListener('click', () => requestMarkDone(btn.dataset.markdone));
+        });
+        tbody.querySelectorAll('[data-reopen]').forEach((btn) => {
+            btn.addEventListener('click', () => requestReopen(btn.dataset.reopen));
         });
     }
 }
@@ -613,6 +622,53 @@ function requestDeleteOrder(id) {
     });
 }
 
+function requestMarkDone(id) {
+    const o = ordersData.find((x) => x.id === id);
+    if (!o) return;
+    const balance = (Number(o.total_amount) || 0) - (Number(o.downpayment) || 0);
+    let message = 'Mark order ' + escapeHtml(orderNoDisplay(o.order_no)) + ' as done?\n' + escapeHtml(o.customer);
+    if (balance > 0) {
+        message += '\nThis order still has a balance of ' + formatPeso(balance) + '.';
+    }
+    showConfirm('Mark order as done', message, async () => {
+        const ok = document.getElementById('dashConfirmOk');
+        setBtnLoading(ok, true, 'Saving...');
+        try {
+            const result = await sb.from('orders').update({ status: 'Completed' }).eq('id', id).select();
+            if (result.error) throw result.error;
+            if (!result.data || result.data.length === 0) throw new Error('Not saved: item not found or no permission');
+            showToast('Order marked as done');
+            renderOrders();
+            renderOverview();
+        } catch (err) {
+            showToast(err.message || 'Could not mark order as done.', 'error');
+        } finally {
+            setBtnLoading(ok, false, 'Yes, Mark Done');
+        }
+    }, null, 'Yes, Mark Done');
+}
+
+function requestReopen(id) {
+    const o = ordersData.find((x) => x.id === id);
+    if (!o) return;
+    showConfirm('Reopen order', 'Reopen order ' + escapeHtml(orderNoDisplay(o.order_no)) + '?', async () => {
+        const ok = document.getElementById('dashConfirmOk');
+        setBtnLoading(ok, true, 'Saving...');
+        try {
+            const result = await sb.from('orders').update({ status: 'Confirmed' }).eq('id', id).select();
+            if (result.error) throw result.error;
+            if (!result.data || result.data.length === 0) throw new Error('Not saved: item not found or no permission');
+            showToast('Order reopened');
+            renderOrders();
+            renderOverview();
+        } catch (err) {
+            showToast(err.message || 'Could not reopen order.', 'error');
+        } finally {
+            setBtnLoading(ok, false, 'Yes, Reopen');
+        }
+    }, null, 'Yes, Reopen');
+}
+
 function exportCsv() {
     const list = filteredOrders();
     const rows = [
@@ -646,19 +702,43 @@ async function renderGallery() {
     galleryData = await fetchGallery();
     const grid = document.getElementById('dashGalleryGrid');
     const empty = document.getElementById('dashGalleryEmpty');
+    const hint = document.getElementById('dashGallerySortHint');
     grid.innerHTML = '';
+    if (gallerySortable) {
+        try {
+            gallerySortable.destroy();
+        } catch (e) {
+            // ignore
+        }
+        gallerySortable = null;
+    }
     if (!galleryData || galleryData.length === 0) {
         empty.style.display = 'block';
+        hint.style.display = 'none';
         return;
     }
     empty.style.display = 'none';
-    galleryData.forEach((item, i) => {
+    hint.style.display = 'block';
+    if (typeof window.Sortable === 'undefined') {
+        hint.textContent = 'Reordering is unavailable right now.';
+    } else {
+        hint.textContent = 'Drag the cakes to change the order they appear on the website. The first cake is shown first.';
+    }
+    galleryData.forEach((item) => {
         const card = document.createElement('div');
         card.className = 'dash-gallery-card';
+        card.dataset.id = item.id;
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'dash-gallery-img-wrap';
+        const grip = document.createElement('div');
+        grip.className = 'dash-gallery-grip';
+        grip.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/><circle cx="7" cy="12" r="1.2"/><circle cx="13" cy="12" r="1.2"/><circle cx="7" cy="16" r="1.2"/><circle cx="13" cy="16" r="1.2"/></svg>';
         const img = document.createElement('img');
         img.className = 'dash-gallery-thumb';
         img.src = item.image_url || '';
         img.alt = escapeHtml(item.title);
+        imgWrap.appendChild(grip);
+        imgWrap.appendChild(img);
         const body = document.createElement('div');
         body.className = 'dash-gallery-body';
         const head = document.createElement('div');
@@ -683,28 +763,28 @@ async function renderGallery() {
         toggle.appendChild(span);
         const actions = document.createElement('div');
         actions.className = 'dash-gallery-actions';
-        const makeBtn = (dataset, text, title, disabled) => {
+        const makeBtn = (text, titleAttr) => {
             const b = document.createElement('button');
             b.className = 'dash-btn dash-btn-ghost dash-btn-sm';
-            for (const k in dataset) b.dataset[k] = dataset[k];
             b.textContent = text;
-            b.title = title;
-            if (disabled) b.disabled = true;
+            b.title = titleAttr;
             return b;
         };
-        actions.appendChild(makeBtn({ edit: item.id }, 'Edit', 'Edit cake', false));
-        actions.appendChild(makeBtn({ del: item.id }, 'Delete', 'Delete cake', false));
-        actions.appendChild(makeBtn({ up: item.id }, '&#9650;', 'Move up', i === 0));
-        actions.appendChild(makeBtn({ down: item.id }, '&#9660;', 'Move down', i === galleryData.length - 1));
+        const editBtn = makeBtn('Edit', 'Edit cake');
+        editBtn.dataset.edit = item.id;
+        const delBtn = makeBtn('Delete', 'Delete cake');
+        delBtn.dataset.del = item.id;
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
         body.appendChild(head);
         body.appendChild(toggle);
         body.appendChild(actions);
-        card.appendChild(img);
+        card.appendChild(imgWrap);
         card.appendChild(body);
         grid.appendChild(card);
     });
 
-    grid.querySelectorAll('[data-id]').forEach((cb) => {
+    grid.querySelectorAll('input[type="checkbox"][data-id]').forEach((cb) => {
         cb.addEventListener('change', async () => {
             const id = cb.dataset.id;
             const item = galleryData.find((x) => x.id === id);
@@ -731,47 +811,64 @@ async function renderGallery() {
         btn.addEventListener('click', () => openGalleryEdit(btn.dataset.edit));
     });
     grid.querySelectorAll('[data-del]').forEach((btn) => {
-        btn.addEventListener('click', () => requestDeleteGallery(btn.dataset.del));
+        btn.addEventListener('click', () => requestDeleteGallery(btn, btn.dataset.del));
     });
-    grid.querySelectorAll('[data-up]').forEach((btn) => {
-        btn.addEventListener('click', () => moveGalleryItem(btn.dataset.up, -1));
-    });
-    grid.querySelectorAll('[data-down]').forEach((btn) => {
-        btn.addEventListener('click', () => moveGalleryItem(btn.dataset.down, 1));
-    });
-}
 
-async function moveGalleryItem(id, dir) {
-    const list = galleryData.slice();
-    const i = list.findIndex((x) => x.id === id);
-    const target = i + dir;
-    if (target < 0 || target >= list.length) return;
-    [list[i], list[target]] = [list[target], list[i]];
-
-    const arrowBtns = document.querySelectorAll('.dash-gallery-actions button[data-up], .dash-gallery-actions button[data-down]');
-    arrowBtns.forEach((b) => setBtnLoading(b, true, 'Saving...'));
-    try {
-        for (let pos = 0; pos < list.length; pos++) {
-            const desired = (pos + 1) * 10;
-            const item = list[pos];
-            if (Number(item.sort_order || 0) === desired) continue;
-            const result = await sb.from('gallery').update({ sort_order: desired }).eq('id', item.id).select();
-            if (result.error) throw result.error;
-            if (!result.data || result.data.length === 0) throw new Error('Not saved: item not found or no permission');
-        }
-        renderGallery();
-        showToast('Cake order updated');
-    } catch (err) {
-        showToast(err.message || 'Could not reorder cakes.', 'error');
-    } finally {
-        arrowBtns.forEach((b) => setBtnLoading(b, false, b.dataset.up ? '&#9650;' : '&#9660;'));
+    if (typeof window.Sortable !== 'undefined') {
+        gallerySortable = new window.Sortable(grid, {
+            animation: 150,
+            ghostClass: 'dash-sort-ghost',
+            chosenClass: 'dash-sort-chosen',
+            dragClass: 'dash-sort-drag',
+            delay: 150,
+            delayOnTouchOnly: true,
+            filter: 'button, input, label, select, a',
+            preventOnFilter: false,
+            onEnd: handleGallerySortEnd
+        });
     }
 }
 
-function requestDeleteGallery(id) {
+async function handleGallerySortEnd(evt) {
+    if (evt.oldIndex === evt.newIndex) return;
+    const grid = document.getElementById('dashGalleryGrid');
+    if (gallerySortable) {
+        gallerySortable.option('disabled', true);
+    }
+    showToast('Saving order...');
+    try {
+        const cards = [...grid.querySelectorAll('.dash-gallery-card')];
+        const updates = [];
+        cards.forEach((card, pos) => {
+            const id = card.dataset.id;
+            const desired = (pos + 1) * 10;
+            const item = galleryData.find((x) => x.id === id);
+            if (item && Number(item.sort_order || 0) !== desired) {
+                updates.push({ id, desired });
+            }
+        });
+        for (const u of updates) {
+            const result = await sb.from('gallery').update({ sort_order: u.desired }).eq('id', u.id).select();
+            if (result.error) throw result.error;
+            if (!result.data || result.data.length === 0) throw new Error('Not saved: item not found or no permission');
+        }
+        showToast('Order saved');
+        renderGallery();
+    } catch (err) {
+        showToast(err.message || 'Could not save order.', 'error');
+        renderGallery();
+    } finally {
+        if (gallerySortable) {
+            gallerySortable.option('disabled', false);
+        }
+    }
+}
+
+function requestDeleteGallery(btn, id) {
     const item = galleryData.find((x) => x.id === id);
     if (!item) return;
     showConfirm('Delete cake', 'Delete "' + escapeHtml(item.title) + '" from the gallery?', async () => {
+        setBtnLoading(btn, true, 'Deleting...');
         try {
             const deleted = await deleteGalleryItem(id);
             if (deleted && deleted.storage_path) {
@@ -785,6 +882,8 @@ function requestDeleteGallery(id) {
             showToast('Cake deleted');
         } catch (err) {
             showToast(err.message || 'Could not delete cake.', 'error');
+        } finally {
+            setBtnLoading(btn, false, 'Delete');
         }
     });
 }
@@ -804,7 +903,7 @@ function openGalleryEdit(id) {
     preview.style.display = item ? 'block' : 'none';
     document.getElementById('dashGalleryImage').value = '';
     document.getElementById('dashGalleryImageReq').textContent = item ? '' : '*';
-    document.getElementById('dashGalleryError').style.display = 'none';
+    clearGalleryFieldErrors();
     if (item && item.storage_path) galleryOldStoragePath = item.storage_path;
     openModal(document.getElementById('dashGalleryModal'));
 }
@@ -859,45 +958,72 @@ document.getElementById('dashGalleryImage').addEventListener('change', (e) => {
     preview.style.display = 'block';
 });
 
+function showGalleryFieldError(fieldId, message) {
+    const el = document.getElementById(fieldId);
+    if (el) {
+        el.textContent = message;
+        el.style.display = 'block';
+    }
+}
+
+function clearGalleryFieldError(fieldId) {
+    const el = document.getElementById(fieldId);
+    if (el) {
+        el.textContent = '';
+        el.style.display = 'none';
+    }
+}
+
+function clearGalleryFieldErrors() {
+    clearGalleryFieldError('err-gallery-image');
+    clearGalleryFieldError('err-gallery-title');
+    clearGalleryFieldError('err-gallery-category');
+}
+
+document.getElementById('dashGalleryImage').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    galleryNewFile = file;
+    const preview = document.getElementById('dashGalleryPreview');
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+});
+
 document.getElementById('dashGalleryForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = document.getElementById('dashGalleryTitle').value.trim();
     const category = document.getElementById('dashGalleryCategory').value;
     const visible = document.getElementById('dashGalleryVisible').checked;
     const file = document.getElementById('dashGalleryImage').files[0];
-    const errorEl = document.getElementById('dashGalleryError');
     const btn = document.getElementById('dashGallerySaveBtn');
     const modal = document.getElementById('dashGalleryModal');
     const isEdit = !!editingGalleryId;
 
-    errorEl.style.display = 'none';
+    clearGalleryFieldErrors();
+    let valid = true;
     if (title.length < 1 || title.length > 120) {
-        errorEl.textContent = 'Title must be 1 to 120 characters.';
-        errorEl.style.display = 'block';
-        return;
+        showGalleryFieldError('err-gallery-title', 'Title must be 1 to 120 characters.');
+        valid = false;
     }
     if (!GALLERY_CATEGORIES.includes(category)) {
-        errorEl.textContent = 'Please select a valid category.';
-        errorEl.style.display = 'block';
-        return;
+        showGalleryFieldError('err-gallery-category', 'Please select a valid category.');
+        valid = false;
     }
     if (!isEdit && !file) {
-        errorEl.textContent = 'Please choose an image.';
-        errorEl.style.display = 'block';
-        return;
+        showGalleryFieldError('err-gallery-image', 'Please choose an image.');
+        valid = false;
     }
     if (file) {
         if (!file.type || !file.type.startsWith('image/')) {
-            errorEl.textContent = 'Image files only.';
-            errorEl.style.display = 'block';
-            return;
+            showGalleryFieldError('err-gallery-image', 'Image files only.');
+            valid = false;
         }
         if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-            errorEl.textContent = 'Image must be smaller than 10 MB.';
-            errorEl.style.display = 'block';
-            return;
+            showGalleryFieldError('err-gallery-image', 'Image must be smaller than 10 MB.');
+            valid = false;
         }
     }
+    if (!valid) return;
 
     setBtnLoading(btn, true, 'Saving...');
     let uploadPath = null;
@@ -960,8 +1086,7 @@ document.getElementById('dashGalleryForm').addEventListener('submit', async (e) 
                 console.warn(e);
             }
         }
-        errorEl.textContent = err.message || 'Could not save cake.';
-        errorEl.style.display = 'block';
+        showToast(err.message || 'Could not save cake.', 'error');
     } finally {
         setBtnLoading(btn, false, 'Save Cake');
     }
@@ -1085,11 +1210,12 @@ function renderCurrentPage() {
 }
 
 /* ===== MODALS ===== */
-function showConfirm(title, message, callback, requireText) {
+function showConfirm(title, message, callback, requireText, okLabel) {
     document.getElementById('dashConfirmTitle').textContent = title;
     document.getElementById('dashConfirmMessage').textContent = message;
     const input = document.getElementById('dashConfirmInput');
     const ok = document.getElementById('dashConfirmOk');
+    ok.textContent = okLabel || 'Confirm';
     if (requireText) {
         input.style.display = 'block';
         input.value = '';
