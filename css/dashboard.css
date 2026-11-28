@@ -8,6 +8,42 @@ body.dash-open > *:not(#admin-app):not(script) {
     display: none !important;
 }
 
+/* One clear state on #admin-app: loading | login | app */
+#admin-app [hidden] { display: none !important; }
+
+#admin-app[data-state="loading"] > * { display: none !important; }
+#admin-app[data-state="loading"]::before {
+    content: "Loading...";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--gold);
+    font-family: 'Great Vibes', cursive;
+    font-size: 1.5rem;
+    z-index: 100;
+    pointer-events: none;
+}
+
+#admin-app[data-state="login"] .dash-shell { display: none !important; }
+#admin-app[data-state="login"] #dashToastContainer { display: none !important; }
+#admin-app[data-state="login"] .dash-login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--black);
+}
+
+#admin-app[data-state="app"] .dash-login-page { display: none !important; }
+
+#admin-app[data-state="app"] .dash-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+}
+#admin-app[data-state="app"] .dash-topbar { grid-column: 1 / -1; }
+
 /* Dashboard CSS variables live on #admin-app, never on :root */
 #admin-app {
     --black: #0B0B0B;
@@ -16,13 +52,13 @@ body.dash-open > *:not(#admin-app):not(script) {
     --gold-light: #F1D77A;
     --gold-dark: #A8841F;
     --cream: #F8F1E3;
-    --white: #FFFFFF;
     --status-pending: #D4AF37;
     --status-confirmed: #3b82f6;
     --status-inprogress: #fb923c;
     --status-ready: #34d399;
     --status-completed: #6b8e6b;
     --status-cancelled: #f87171;
+    overflow-x: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -43,35 +79,38 @@ body.dash-open > *:not(#admin-app):not(script) {
 
 /* ===== TOASTS ===== */
 
+#admin-app .dash-toast:empty { display: none; }
+
 #admin-app .dash-toast-container {
     position: fixed;
-    top: 1rem;
-    right: 1rem;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.5rem;
-    z-index: 9000;
+    z-index: 1000;
+    pointer-events: none;
+    width: 100%;
 }
 
 #admin-app .dash-toast {
-    padding: 0.8rem 1rem;
+    position: relative;
+    padding: 0.75rem 1.25rem;
     border-radius: 10px;
+    border: 1px solid var(--gold);
+    background: var(--black-soft);
     color: var(--cream);
     font-family: 'Poppins', sans-serif;
     font-size: 0.9rem;
     min-width: 260px;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
     animation: dashFadeIn 0.3s ease;
-}
-
-#admin-app .dash-toast-success {
-    background: #34d399;
-    color: #0b0b0b;
-    border: 1px solid rgba(212, 175, 55, 0.2);
-}
-
-#admin-app .dash-toast-error {
-    background: var(--status-cancelled);
+    margin: 0 auto;
+    pointer-events: auto;
 }
 
 /* ===== LOGIN PAGE ===== */
@@ -285,16 +324,16 @@ body.dash-open > *:not(#admin-app):not(script) {
 /* Sidebar */
 
 #admin-app .dash-sidebar {
-    position: fixed;
-    inset: 0 0 0 auto;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
     width: 240px;
     background: var(--black-soft);
     border-right: 1px solid var(--gold);
     display: flex;
     flex-direction: column;
     z-index: 100;
-    transform: translateX(0);
-    transition: transform 0.3s ease;
 }
 
 #admin-app .dash-sidebar-header {
@@ -324,6 +363,7 @@ body.dash-open > *:not(#admin-app):not(script) {
     flex-direction: column;
     padding: 1rem;
     flex: 1;
+    overflow-y: auto;
 }
 
 #admin-app .dash-nav-item {
@@ -394,7 +434,9 @@ body.dash-open > *:not(#admin-app):not(script) {
 
 #admin-app .dash-main {
     flex: 1;
-    padding: 2rem;
+    min-width: 0;
+    padding: 24px 32px;
+    overflow-y: auto;
 }
 
 #admin-app .dash-page {
@@ -421,9 +463,9 @@ body.dash-open > *:not(#admin-app):not(script) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 12px;
 }
 
 #admin-app .dash-page-title {
@@ -519,7 +561,7 @@ body.dash-open > *:not(#admin-app):not(script) {
 
 #admin-app .dash-orders-bar {
     display: flex;
-    gap: 0.75rem;
+    gap: 12px;
     align-items: center;
     flex-wrap: wrap;
     margin-bottom: 1rem;
@@ -565,9 +607,11 @@ body.dash-open > *:not(#admin-app):not(script) {
     border: 1px solid var(--gold);
     border-radius: 16px;
     margin-bottom: 1rem;
+    max-width: 100%;
 }
 
 #admin-app .dash-table {
+    min-width: 900px;
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
@@ -891,12 +935,22 @@ body.dash-open > *:not(#admin-app):not(script) {
 /* ===== RESPONSIVE ===== */
 
 @media (max-width: 768px) {
+    #admin-app .dash-shell {
+        grid-template-columns: 1fr;
+    }
+
     #admin-app .dash-topbar {
         display: flex;
+        grid-column: 1 / -1;
     }
 
     #admin-app .dash-sidebar {
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: 240px;
         transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 110;
     }
 
     #admin-app .dash-sidebar.dash-sidebar-open {
@@ -904,7 +958,7 @@ body.dash-open > *:not(#admin-app):not(script) {
     }
 
     #admin-app .dash-main {
-        padding: 1rem;
+        padding: 16px;
     }
 
     #admin-app .dash-overlay.dash-overlay-open {
@@ -912,8 +966,8 @@ body.dash-open > *:not(#admin-app):not(script) {
     }
 
     #admin-app .dash-page-header {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
     }
 
     #admin-app .dash-chart {

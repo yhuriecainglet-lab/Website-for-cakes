@@ -485,8 +485,9 @@
                                 <h2 class="dash-page-title">Orders</h2>
                                 <p class="dash-page-subtitle">Track and manage cake orders</p>
                             </div>
-                            <button class="dash-btn dash-btn-primary" id="dashAddOrder">&#43; Add Order</button>
                             <button class="dash-btn dash-btn-outline dash-btn-sm" id="dashRefreshOrders">&#8635; Refresh</button>
+                            <button class="dash-btn dash-btn-outline dash-btn-sm" id="dashExportCsv">Export CSV</button>
+                            <button class="dash-btn dash-btn-primary" id="dashAddOrder">&#43; Add Order</button>
                         </div>
                         <div class="dash-orders-bar">
                             <div class="dash-search">
@@ -521,7 +522,10 @@
                             </table>
                         </div>
                         <p class="dash-empty" id="dashOrdersEmpty" style="display:none;">No orders yet. Add your first order.</p>
-                        <button class="dash-btn dash-btn-outline dash-btn-sm" id="dashExportCsv">Export CSV</button>
+                        <div class="dash-empty" id="dashOrdersError" style="display:none;">
+                            <span id="dashOrdersErrorMsg"></span>
+                            <button class="dash-btn dash-btn-outline dash-btn-sm" id="dashOrdersRetry">Retry</button>
+                        </div>
                     </section>
 
                     <!-- ===== GALLERY MANAGER ===== -->

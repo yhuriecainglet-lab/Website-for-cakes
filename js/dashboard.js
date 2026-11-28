@@ -201,14 +201,20 @@ async function handleLogin(e) {
     }
 }
 
+function setState(state) {
+    adminApp.dataset.state = state;
+}
+
 function setAuthUI(authenticated, user) {
+    stopAutoRefresh();
     if (authenticated) {
-        loginPage.hidden = true;
+        setState('app');
         shell.hidden = false;
+        loginPage.hidden = true;
         topbarUser.textContent = user ? (user.email || '') : '';
         showPage('overview');
     } else {
-        stopAutoRefresh();
+        setState('login');
         shell.hidden = true;
         loginPage.hidden = false;
         renderLogin();
@@ -220,6 +226,7 @@ function openDashboardView() {
     adminApp.hidden = false;
     window.scrollTo(0, 0);
     document.title = ADMIN_TITLE;
+    setState('loading');
     sb.auth.getSession().then(({ data: { session } }) => {
         setAuthUI(!!session, session ? session.user : null);
     }).catch((err) => {
@@ -334,7 +341,14 @@ function countUpcoming(orders) {
 }
 
 async function renderOverview() {
-    const orders = await fetchOrders();
+    let orders;
+    try {
+        orders = await fetchOrders();
+    } catch (err) {
+        document.getElementById('dashStats').innerHTML =
+            '<p class="dash-empty">Could not load orders: ' + escapeHtml(err.message) + '</p>';
+        return;
+    }
     ordersData = orders;
     const total = orders.length;
     const pending = orders.filter((o) => o.status === 'Pending').length;
@@ -420,14 +434,28 @@ function filteredOrders() {
 }
 
 async function renderOrders() {
-    const orders = await fetchOrders();
+    const tbody = document.getElementById('dashOrdersBody');
+    const empty = document.getElementById('dashOrdersEmpty');
+    const errorBox = document.getElementById('dashOrdersError');
+    const errorMsg = document.getElementById('dashOrdersErrorMsg');
+
+    let orders;
+    try {
+        orders = await fetchOrders();
+    } catch (err) {
+        console.error('Orders load failed:', err.message);
+        tbody.innerHTML = '';
+        empty.style.display = 'none';
+        errorMsg.textContent = 'Could not load orders: ' + err.message;
+        errorBox.style.display = 'block';
+        return;
+    }
+
     ordersData = orders;
+    errorBox.style.display = 'none';
     let list = filteredOrders();
     list.sort((a, b) => (a.event_date || '').localeCompare(b.event_date || ''));
     if (sortDir === 'desc') list.reverse();
-
-    const tbody = document.getElementById('dashOrdersBody');
-    const empty = document.getElementById('dashOrdersEmpty');
 
     if (list.length === 0) {
         tbody.innerHTML = '';
@@ -1127,6 +1155,9 @@ document.getElementById('dashExportCsv').addEventListener('click', exportCsv);
 document.getElementById('dashRefreshOrders').addEventListener('click', () => {
     renderOrders();
 });
+document.getElementById('dashOrdersRetry').addEventListener('click', () => {
+    renderOrders();
+});
 document.getElementById('dashOrderSearch').addEventListener('input', (e) => {
     orderSearch = e.target.value.toLowerCase();
     renderOrders();
@@ -1168,8 +1199,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('hashchange', handleHashChange);
     sb.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
-            closeDashboardView();
-            setAuthUI(false, null);
+            if (document.body.classList.contains('dash-open')) {
+                setAuthUI(false, null);
+            }
         } else if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && location.hash === '#admin') {
             openDashboardView();
         }

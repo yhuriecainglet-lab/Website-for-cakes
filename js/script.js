@@ -318,18 +318,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending...';
 
+        const row = {
+            customer: fullName,
+            contact: contactNumber,
+            event_date: eventDate,
+            cake_type: cakeType,
+            details: cakeDetails,
+            status: 'Pending',
+            source: 'website',
+            total_amount: 0,
+            downpayment: 0
+        };
+
         try {
-            const { error } = await sb.from('orders').insert({
-                customer: fullName,
-                contact: contactNumber,
-                event_date: eventDate,
-                cake_type: cakeType,
-                details: cakeDetails,
-                status: 'Pending',
-                source: 'website',
-                total_amount: 0,
-                downpayment: 0
-            });
+            const { error } = await sb.from('orders').insert([row]);
 
             if (error) throw error;
 
@@ -337,7 +339,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             formSuccess.style.display = 'block';
             orderForm.reset();
         } catch (err) {
-            // Fallback to mailto
+            console.error("Order insert failed:", err.message, err.code, err.details);
+
+            formSuccess.textContent = 'Your order could not be saved online. Please send it by email instead.';
+            formSuccess.style.display = 'block';
+
+            // Mailto is only a fallback when the insert fails
             const bodyLines = [
                 `Full Name: ${fullName}`,
                 `Contact Number: ${contactNumber}`,
@@ -348,8 +355,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const emailBody = bodyLines.join('\n');
             const subject = `Cake Order Inquiry from ${fullName}`;
             const mailtoLink = `mailto:lykzmeh@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
-            formSuccess.style.display = 'block';
-            orderForm.reset();
             window.location.href = mailtoLink;
         } finally {
             submitBtn.disabled = false;
