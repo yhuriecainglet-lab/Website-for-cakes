@@ -808,7 +808,14 @@ async function renderGallery() {
         });
     });
     grid.querySelectorAll('[data-edit]').forEach((btn) => {
-        btn.addEventListener('click', () => openGalleryEdit(btn.dataset.edit));
+        btn.addEventListener('click', () => {
+            try {
+                openGalleryEdit(btn.dataset.edit);
+            } catch (error) {
+                console.error("Gallery modal error:", error);
+                showToast(error.message || 'Gallery modal error.', 'error');
+            }
+        });
     });
     grid.querySelectorAll('[data-del]').forEach((btn) => {
         btn.addEventListener('click', () => requestDeleteGallery(btn, btn.dataset.del));
@@ -892,19 +899,24 @@ function openGalleryEdit(id) {
     editingGalleryId = id || null;
     galleryNewFile = null;
     galleryOldStoragePath = null;
-    const item = id ? galleryData.find((x) => x.id === id) : null;
-    document.getElementById('dashGalleryModalTitle').textContent = item ? 'Edit Cake' : 'Add Cake';
-    document.getElementById('dashGalleryEditId').value = item ? item.id : '';
-    document.getElementById('dashGalleryTitle').value = item ? item.title : '';
-    document.getElementById('dashGalleryCategory').value = item ? item.category : 'birthday';
-    document.getElementById('dashGalleryVisible').checked = item !== undefined ? item.visible === true : true;
+    const cake = id ? galleryData.find((x) => x.id === id) : null;
+    if (id && !cake) {
+        showToast('Cake not found. Please refresh the page.', 'error');
+        return;
+    }
+    document.querySelectorAll('.dash-modal:not(.hidden)').forEach((m) => closeModal(m));
+    document.getElementById('dashGalleryModalTitle').textContent = cake ? 'Edit Cake' : 'Add Cake';
+    document.getElementById('dashGalleryEditId').value = cake ? cake.id : '';
+    document.getElementById('dashGalleryTitle').value = cake?.title ?? '';
+    document.getElementById('dashGalleryCategory').value = cake?.category ?? 'birthday';
+    document.getElementById('dashGalleryVisible').checked = cake?.visible ?? true;
     const preview = document.getElementById('dashGalleryPreview');
-    preview.src = item ? item.image_url : '';
-    preview.style.display = item ? 'block' : 'none';
+    preview.src = cake?.image_url ?? '';
+    preview.style.display = cake ? 'block' : 'none';
     document.getElementById('dashGalleryImage').value = '';
-    document.getElementById('dashGalleryImageReq').textContent = item ? '' : '*';
+    document.getElementById('dashGalleryImageReq').textContent = cake ? '' : '*';
     clearGalleryFieldErrors();
-    if (item && item.storage_path) galleryOldStoragePath = item.storage_path;
+    if (cake?.storage_path) galleryOldStoragePath = cake.storage_path;
     openModal(document.getElementById('dashGalleryModal'));
 }
 
@@ -921,7 +933,10 @@ function resizeImage(file, maxWidth, quality) {
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0B0B0B';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => reject(new Error('Failed to read image file.'));
@@ -962,6 +977,7 @@ function showGalleryFieldError(fieldId, message) {
     const el = document.getElementById(fieldId);
     if (el) {
         el.textContent = message;
+        el.style.color = '#ff6b6b';
         el.style.display = 'block';
     }
 }
@@ -979,15 +995,6 @@ function clearGalleryFieldErrors() {
     clearGalleryFieldError('err-gallery-title');
     clearGalleryFieldError('err-gallery-category');
 }
-
-document.getElementById('dashGalleryImage').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    galleryNewFile = file;
-    const preview = document.getElementById('dashGalleryPreview');
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = 'block';
-});
 
 document.getElementById('dashGalleryForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1014,12 +1021,9 @@ document.getElementById('dashGalleryForm').addEventListener('submit', async (e) 
         valid = false;
     }
     if (file) {
-        if (!file.type || !file.type.startsWith('image/')) {
-            showGalleryFieldError('err-gallery-image', 'Image files only.');
-            valid = false;
-        }
-        if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-            showGalleryFieldError('err-gallery-image', 'Image must be smaller than 10 MB.');
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!allowedTypes.includes(file.type) || file.size > MAX_IMAGE_MB * 1024 * 1024) {
+            showGalleryFieldError('err-gallery-image', 'Please choose a JPG, PNG, or WebP photo under 10 MB.');
             valid = false;
         }
     }
@@ -1049,7 +1053,7 @@ document.getElementById('dashGalleryForm').addEventListener('submit', async (e) 
             const resized = await resizeImage(file, MAX_IMAGE_WIDTH, IMAGE_QUALITY);
             const blobRes = await fetch(resized);
             const blob = await blobRes.blob();
-            uploadPath = Date.now() + '-' + Math.random().toString(36).slice(2) + '.jpg';
+            uploadPath = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
             const { error: upErr } = await sb.storage.from('cake-images').upload(uploadPath, blob, { contentType: 'image/jpeg' });
             if (upErr) throw upErr;
             const { data: pub } = sb.storage.from('cake-images').getPublicUrl(uploadPath);
@@ -1086,7 +1090,12 @@ document.getElementById('dashGalleryForm').addEventListener('submit', async (e) 
                 console.warn(e);
             }
         }
-        showToast(err.message || 'Could not save cake.', 'error');
+        const message = String(err.message || err || 'Could not save cake.');
+        if (/row-level security|policy/i.test(message)) {
+            showToast('Upload not allowed. The storage permissions in Supabase need to be set up. ' + message, 'error');
+        } else {
+            showToast(message, 'error');
+        }
     } finally {
         setBtnLoading(btn, false, 'Save Cake');
     }
@@ -1301,7 +1310,14 @@ if (sortTh) {
 }
 
 /* Gallery buttons */
-document.getElementById('dashAddCake').addEventListener('click', () => openGalleryEdit(null));
+document.getElementById('dashAddCake').addEventListener('click', () => {
+    try {
+        openGalleryEdit(null);
+    } catch (error) {
+        console.error("Gallery modal error:", error);
+        showToast(error.message || 'Gallery modal error.', 'error');
+    }
+});
 document.getElementById('dashGalleryModalCancel').addEventListener('click', () => {
     closeModal(document.getElementById('dashGalleryModal'));
 });
