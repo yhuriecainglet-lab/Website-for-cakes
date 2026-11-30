@@ -752,7 +752,7 @@ async function renderGallery() {
         head.appendChild(title);
         head.appendChild(cat);
         const toggle = document.createElement('label');
-        toggle.className = 'dash-toggle';
+        toggle.className = 'dash-check';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.dataset.id = item.id;
